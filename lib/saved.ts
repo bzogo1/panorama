@@ -6,12 +6,20 @@ const KEY = "pano-saved";
 const EMPTY: string[] = [];
 const listeners = new Set<() => void>();
 
+let cachedRaw: string | null = null;
+let cachedVal: string[] = EMPTY;
+
 export function getSavedIds(): string[] {
   try {
-    const v = JSON.parse(localStorage.getItem(KEY) || "[]");
-    return Array.isArray(v) ? v : [];
+    const raw = localStorage.getItem(KEY) || "[]";
+    if (raw !== cachedRaw) {
+      cachedRaw = raw;
+      const v = JSON.parse(raw);
+      cachedVal = Array.isArray(v) && v.length ? v : EMPTY;
+    }
+    return cachedVal;
   } catch {
-    return [];
+    return EMPTY;
   }
 }
 
@@ -21,6 +29,7 @@ export function setSavedIds(ids: string[]) {
   } catch {
     /* ignore */
   }
+  cachedRaw = null;
   listeners.forEach((f) => f());
 }
 

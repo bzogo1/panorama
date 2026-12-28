@@ -31,10 +31,16 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
 
   return (
     <form className="authcard" onSubmit={submit}>
+      <p className="mast authmast">Panorama</p>
       <h1>{signUp ? "Create your account" : "Sign in"}</h1>
       <p className="sub">
         {signUp ? "Save stories and follow the paper." : "Welcome back to Panorama."}
       </p>
+      <ul className="authpoints">
+        <li>Save stories and pick them up anywhere</li>
+        <li>Follow writers and sections you care about</li>
+        <li>The Morning Briefing, every weekday</li>
+      </ul>
       {signUp ? (
         <>
           <label htmlFor="name">Name</label>

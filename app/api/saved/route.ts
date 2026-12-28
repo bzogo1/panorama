@@ -1,15 +1,20 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import { sql } from "@/lib/db";
+import { sql, hasDb } from "@/lib/db";
 
 async function userId() {
   const { data: session } = await auth.getSession();
   return session?.user?.id ?? null;
 }
 
+function unavailable() {
+  return NextResponse.json({ error: "Saved stories unavailable" }, { status: 503 });
+}
+
 export async function GET() {
   const uid = await userId();
   if (!uid) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!hasDb) return unavailable();
   const rows = await sql`SELECT story_id FROM saved_stories WHERE user_id = ${uid}`;
   return NextResponse.json({ ids: rows.map((r) => r.story_id) });
 }
@@ -17,6 +22,7 @@ export async function GET() {
 export async function POST(req: Request) {
   const uid = await userId();
   if (!uid) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!hasDb) return unavailable();
   const { storyId } = await req.json().catch(() => ({}));
   if (typeof storyId !== "string" || !storyId) {
     return NextResponse.json({ error: "storyId required" }, { status: 400 });
@@ -32,6 +38,7 @@ export async function POST(req: Request) {
 export async function DELETE(req: Request) {
   const uid = await userId();
   if (!uid) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!hasDb) return unavailable();
   const { storyId } = await req.json().catch(() => ({}));
   if (typeof storyId !== "string" || !storyId) {
     return NextResponse.json({ error: "storyId required" }, { status: 400 });

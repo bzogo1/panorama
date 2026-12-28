@@ -1,0 +1,79 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { authClient } from "@/lib/auth-client";
+
+export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const signUp = mode === "sign-up";
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setBusy(true);
+    const res = signUp
+      ? await authClient.signUp.email({ email, password, name })
+      : await authClient.signIn.email({ email, password });
+    setBusy(false);
+    if (res.error) {
+      setError(res.error.message || "Something went wrong. Try again.");
+      return;
+    }
+    // Full reload so the session cookie and server components are fresh.
+    window.location.href = "/account";
+  };
+
+  return (
+    <form className="authcard" onSubmit={submit}>
+      <h1>{signUp ? "Create your account" : "Sign in"}</h1>
+      <p className="sub">
+        {signUp ? "Save stories and follow the paper." : "Welcome back to Panorama."}
+      </p>
+      {signUp ? (
+        <>
+          <label htmlFor="name">Name</label>
+          <input id="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required />
+        </>
+      ) : null}
+      <label htmlFor="email">Email</label>
+      <input
+        id="email"
+        type="email"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        autoComplete="email"
+        required
+      />
+      <label htmlFor="password">Password</label>
+      <input
+        id="password"
+        type="password"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        autoComplete={signUp ? "new-password" : "current-password"}
+        minLength={8}
+        required
+      />
+      {error ? <p className="err">{error}</p> : null}
+      <button className="btn solid" disabled={busy}>
+        {busy ? "One moment…" : signUp ? "Create account" : "Sign in"}
+      </button>
+      <p className="alt">
+        {signUp ? (
+          <>
+            Already have an account? <Link href="/sign-in">Sign in</Link>
+          </>
+        ) : (
+          <>
+            New here? <Link href="/sign-up">Create an account</Link>
+          </>
+        )}
+      </p>
+    </form>
+  );
+}

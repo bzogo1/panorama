@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -6,6 +7,13 @@ import { StoryLink, Pic, Sec, Avatar, minsRead, stamp } from "@/components/bits"
 import { ArticleTools, ShareRail, FollowButton } from "@/components/widgets";
 import { Reveal } from "@/components/reveal";
 import { Icon, ICONS } from "@/components/icons";
+import { cacheLife } from "next/cache";
+
+async function todayLabel() {
+  "use cache";
+  cacheLife("days");
+  return new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+}
 
 export function generateStaticParams() {
   return STORIES.map((s) => ({ id: s.id }));
@@ -17,9 +25,27 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: s?.title ?? "Story", description: s?.dek };
 }
 
-const DATE = "December 27, 2026";
+export default function StoryPage({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <Suspense
+      fallback={
+        <div className="w">
+          <div className="skel" aria-label="Loading story">
+            <div className="skelbar wide" />
+            <div className="skelbar" />
+            <div className="skelbar" />
+            <div className="skelbar" />
+          </div>
+        </div>
+      }
+    >
+      <StoryInner params={params} />
+    </Suspense>
+  );
+}
 
-export default async function StoryPage({ params }: { params: Promise<{ id: string }> }) {
+async function StoryInner({ params }: { params: Promise<{ id: string }> }) {
+  const DATE = await todayLabel();
   const { id } = await params;
   const x = get(id);
   if (!x) notFound();

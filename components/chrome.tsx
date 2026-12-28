@@ -38,6 +38,25 @@ export function Chrome() {
   const [tickHold, setTickHold] = useState(false);
   const [showTop, setShowTop] = useState(false);
   const [session, setSession] = useState<{ user?: { name?: string; email?: string } } | null>(null);
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => {
+      const r = document.documentElement;
+      setDark(r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme:dark)").matches);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  const toggleTheme = () => {
+    const r = document.documentElement;
+    const next = !(r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme:dark)").matches);
+    r.dataset.theme = next ? "dark" : "light";
+    try {
+      localStorage.setItem("pano-theme", r.dataset.theme);
+    } catch {
+      /* ignore */
+    }
+    setDark(next);
+  };
   const searchRef = useRef<HTMLInputElement>(null);
   const toastTimer = useRef<number | undefined>(undefined);
 
@@ -50,6 +69,7 @@ export function Chrome() {
     }
     if (pathname === "/saved") return "Saved";
     if (pathname === "/about") return "About";
+    if (pathname === "/account") return "Account";
     return "";
   })();
 
@@ -188,15 +208,7 @@ export function Chrome() {
             <Icon d={ICONS.search} />
           </button>
           <span className="sp" />
-          <button
-            className="ic"
-            aria-label="Light or dark"
-            onClick={() => {
-              const r = document.documentElement;
-              const dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme:dark)").matches;
-              r.dataset.theme = dark ? "light" : "dark";
-            }}
-          >
+          <button className="ic" aria-label="Light or dark" aria-pressed={dark} onClick={toggleTheme}>
             <Icon d={ICONS.theme} />
           </button>
           <Link className="ic" href="/saved" aria-label="Saved stories">
@@ -384,4 +396,14 @@ export function Chrome() {
       </button>
     </>
   );
+}
+
+/** Footer account link follows the session instead of offering Account and Sign in at once. */
+export function FooterAuthLinks() {
+  const pathname = usePathname();
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    authClient.getSession().then(({ data }) => setSignedIn(!!data?.user));
+  }, [pathname]);
+  return signedIn ? <Link href="/account">Account</Link> : <Link href="/sign-in">Sign in</Link>;
 }

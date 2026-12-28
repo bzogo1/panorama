@@ -16,17 +16,34 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
     e.preventDefault();
     setError("");
     setBusy(true);
-    const res = signUp
-      ? await authClient.signUp.email({ email, password, name })
-      : await authClient.signIn.email({ email, password });
-    setBusy(false);
-    if (res.error) {
-      setError(res.error.message || "Something went wrong. Try again.");
-      return;
+    try {
+      const res = signUp
+        ? await authClient.signUp.email({ email, password, name })
+        : await authClient.signIn.email({ email, password });
+      if (res.error) {
+        setError(res.error.message || "Something went wrong. Try again.");
+        return;
+      }
+      // Push anything saved anonymously on this device up to the new account before landing on /account
+      // (which reads the server copy), so the count there matches this device.
+      try {
+        const local: string[] = JSON.parse(localStorage.getItem("pano-saved") || "[]");
+        await Promise.allSettled(
+          local.map((storyId) =>
+            fetch("/api/saved", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ storyId }) })
+          )
+        );
+      } catch {
+        /* device copies stay put; /saved will retry the merge */
+      }
+      // Full reload so the session cookie and server components are fresh.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.href = "/account";
+    } catch {
+      setError("Couldn't reach Panorama. Check your connection and try again.");
+    } finally {
+      setBusy(false);
     }
-    // Full reload so the session cookie and server components are fresh.
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.href = "/account";
   };
 
   return (

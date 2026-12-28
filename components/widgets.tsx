@@ -3,27 +3,17 @@
 import { useEffect, useState } from "react";
 import { Icon, ICONS } from "./icons";
 import { toast } from "./chrome";
-import { authClient } from "@/lib/auth-client";
-import { useSavedIds, setSavedIds } from "@/lib/saved";
+import { useSavedIds, setSavedIds, syncSavedId } from "@/lib/saved";
 
 export function SaveButton({ id, block = false, iconOnly = false }: { id: string; block?: boolean; iconOnly?: boolean }) {
   const saved = useSavedIds();
   const on = saved.includes(id);
-  const [uid, setUid] = useState<string | null>(null);
-  useEffect(() => {
-    authClient.getSession().then(({ data }) => setUid(data?.user?.id ?? null));
-  }, []);
-  const toggle = () => {
+  const toggle = async () => {
     const next = !on;
-    const l = saved;
-    setSavedIds(next ? [...l, id] : l.filter((i) => i !== id));
+    setSavedIds(next ? [...saved, id] : saved.filter((i) => i !== id));
     toast(next ? "Added to saved stories" : "Removed from saved stories");
-    if (uid) {
-      fetch("/api/saved", {
-        method: next ? "POST" : "DELETE",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ storyId: id }),
-      }).catch(() => {});
+    if (!(await syncSavedId(id, next))) {
+      toast(next ? "Saved on this device — couldn't sync to your account" : "Removed here — couldn't sync to your account");
     }
   };
   if (iconOnly) {
@@ -60,9 +50,20 @@ function copyLink() {
 export function ArticleTools({ id }: { id: string }) {
   const [fs, setFs] = useState(20);
   const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => {
+      const savedSize = Number(localStorage.getItem("pano-textsize"));
+      if (savedSize >= 17 && savedSize <= 26) {
+        setFs(savedSize);
+        (document.querySelector(".body") as HTMLElement | null)?.style.setProperty("--fs", `${savedSize}px`);
+      }
+    });
+    return () => cancelAnimationFrame(raf);
+  }, []);
   const resize = (d: number) => {
     const next = Math.min(26, Math.max(17, fs + d));
     setFs(next);
+    localStorage.setItem("pano-textsize", String(next));
     (document.querySelector(".body") as HTMLElement | null)?.style.setProperty("--fs", `${next}px`);
   };
   return (
@@ -116,14 +117,33 @@ export function ShareRail({ id }: { id: string }) {
   );
 }
 
+const following = (): string[] => {
+  try {
+    const v = JSON.parse(localStorage.getItem("pano-following") || "[]");
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+};
+
 export function FollowButton({ name }: { name: string }) {
   const [on, setOn] = useState(false);
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => setOn(following().includes(name)));
+    return () => cancelAnimationFrame(raf);
+  }, [name]);
   return (
     <button
       className={`btn${on ? " on" : ""}`}
       aria-pressed={on}
       onClick={() => {
-        setOn(!on);
+        const next = !on;
+        setOn(next);
+        try {
+          localStorage.setItem("pano-following", JSON.stringify(next ? [...new Set([...following(), name])] : following().filter((n) => n !== name)));
+        } catch {
+          /* ignore */
+        }
         toast(on ? `Unfollowed ${name}` : `You're following ${name}`);
       }}
     >
@@ -195,6 +215,11 @@ export function Puzzle() {
             id={`sq-${i}`}
             maxLength={1}
             aria-label={`Row ${Math.floor(i / 5) + 1} column ${(i % 5) + 1}`}
+            onKeyDown={(e) => {
+              if (e.key === "Backspace" && i > 0 && !(e.target as HTMLInputElement).value) {
+                (document.getElementById(`sq-${i - 1}`) as HTMLInputElement)?.focus();
+              }
+            }}
             onInput={(e) => {
               const t = e.target as HTMLInputElement;
               t.classList.remove("no");

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -25,7 +26,29 @@ const BLURBS: Record<string, string> = {
   Opinion: "Argument and essay from columnists and readers of the paper.",
 };
 
-export default async function SectionPage({ params }: { params: Promise<{ slug: string }> }) {
+export default function SectionPage({ params }: { params: Promise<{ slug: string }> }) {
+  return (
+    <Suspense
+      fallback={
+        <div className="w">
+          <div className="skel" aria-label="Loading section">
+            <div className="skelbar wide" />
+            <div className="skelbar" />
+            <div className="skelgrid">
+              <div className="skelbar tall" />
+              <div className="skelbar tall" />
+              <div className="skelbar tall" />
+            </div>
+          </div>
+        </div>
+      }
+    >
+      <SectionInner params={params} />
+    </Suspense>
+  );
+}
+
+async function SectionInner({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const name = SECTIONS.find((s) => s.toLowerCase() === slug);
   if (!name) notFound();
@@ -34,6 +57,9 @@ export default async function SectionPage({ params }: { params: Promise<{ slug: 
   const popularElsewhere = STORIES.filter((s) => s.section !== name).slice(0, 4);
   const withImg = rest.filter((s) => s.image);
   const textOnly = rest.filter((s) => !s.image);
+  // Text stories used to fill the image row must not reappear in "More in …" below.
+  const fillText = withImg.length ? textOnly.slice(0, Math.max(0, 4 - withImg.length)) : [];
+  const moreList = withImg.length ? textOnly.slice(fillText.length) : rest;
 
   return (
     <div className="w">
@@ -78,7 +104,7 @@ export default async function SectionPage({ params }: { params: Promise<{ slug: 
                     <StoryLink story={s} h="h3" opts={{ img: true, kick: true, meta: true, save: true }} />
                   </div>
                 ))}
-                {textOnly.slice(0, Math.max(0, 4 - withImg.length)).map((s) => (
+                {fillText.map((s) => (
                   <div className="c3" key={s.id}>
                     <StoryLink story={s} h="h3" opts={{ kick: true, meta: true }} />
                   </div>
@@ -87,14 +113,14 @@ export default async function SectionPage({ params }: { params: Promise<{ slug: 
             </Reveal>
           ) : null}
 
-          {(withImg.length ? textOnly : rest).length ? (
+          {moreList.length ? (
             <Reveal>
               <section className="secplain">
                 <div className="hd">
                   <h2>More in {name}</h2>
                 </div>
                 <div className="seclist">
-                  {(withImg.length ? textOnly : rest).map((s) => (
+                  {moreList.map((s) => (
                     <ThumbLink key={s.id} story={s} dek />
                   ))}
                 </div>

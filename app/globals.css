@@ -91,6 +91,25 @@ a.mast:hover{opacity:.65}
 .acct-stats b{font:700 26px var(--serif)}
 .acct-stats span{font:600 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--i3)}
 .acct-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+.acct-note{color:var(--i3);font:500 12.5px var(--sans);margin-top:10px}
+.acct-panels{display:grid;grid-template-columns:1fr 1fr;gap:28px;max-width:920px;margin:0 auto 24px;align-items:start}
+.acct-panel{border-top:3px solid var(--ink);padding-top:12px}
+.acct-panel .dek{font-size:15px}
+.acct-inline{font-weight:700;text-decoration:underline}
+.acct-saved{list-style:none}
+.acct-saved li{border-top:1px solid var(--line)}
+.acct-saved li:first-child{border-top:0}
+.acct-saved a{display:block;padding:12px 2px}
+.acct-saved a:hover .acct-saved-title{color:var(--i3)}
+.acct-saved-title{display:block;font-size:18px;font-weight:600;line-height:1.25;margin-top:3px;transition:color .25s var(--ease)}
+.acct-sections{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:2px 20px}
+.acct-sections a{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:9px 2px;border-top:1px solid var(--line);font:600 14px var(--sans)}
+.acct-sections a:hover{text-decoration:underline}
+.acct-sections .meta{margin-top:0;white-space:nowrap}
+.acct-briefing{margin-top:20px;background:var(--tint);padding:18px}
+.acct-briefing-dek{font-size:14.5px;margin-bottom:14px}
+@media(max-width:820px){.acct-panels{grid-template-columns:1fr}}
+.bar .btn{max-width:min(220px,42vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* ============ Redesign layer ============ */
 :root{--ease:cubic-bezier(.2,.6,.2,1)}

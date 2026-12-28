@@ -1,8 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
-import { Chrome } from "@/components/chrome";
+import { Chrome, FooterAuthLinks } from "@/components/chrome";
 import { SECTIONS } from "@/lib/data";
+import { cacheLife } from "next/cache";
+
+async function currentYear() {
+  "use cache";
+  cacheLife("days");
+  return new Date().getFullYear();
+}
 
 export const metadata: Metadata = {
   title: {
@@ -12,11 +19,13 @@ export const metadata: Metadata = {
   description: "A snapshot of everything happening right now.",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const year = 2026;
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const year = await currentYear();
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body>
+        {/* Apply the saved theme before first paint so a reload doesn't flash the wrong scheme. */}
+        <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('pano-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}" }} />
         <Chrome />
         <main id="m">{children}</main>
         <footer>
@@ -48,8 +57,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <b>Panorama</b>
                 <Link href="/about">About</Link>
                 <Link href="/saved">Saved stories</Link>
-                <Link href="/account">Account</Link>
-                <Link href="/sign-in">Sign in</Link>
+                <FooterAuthLinks />
               </div>
               <div className="footcta">
                 <b>The Morning Briefing</b>

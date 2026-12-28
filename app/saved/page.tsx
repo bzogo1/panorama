@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { STORIES } from "@/lib/data";
 import { StoryLink } from "@/components/bits";
-import { getSaved } from "@/components/widgets";
+import { getSavedIds as getSaved } from "@/lib/saved";
 import { authClient } from "@/lib/auth-client";
 
 export default function SavedPage() {

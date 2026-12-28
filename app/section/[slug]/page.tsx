@@ -1,8 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { SECTIONS, storiesIn } from "@/lib/data";
-import { StoryLink, Side, Pic } from "@/components/bits";
-import Link from "next/link";
+import { StoryLink, Side } from "@/components/bits";
 
 export function generateStaticParams() {
   return SECTIONS.map((s) => ({ slug: s.toLowerCase() }));

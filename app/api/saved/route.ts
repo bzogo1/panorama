@@ -15,7 +15,7 @@ export async function GET() {
   const uid = await userId();
   if (!uid) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   if (!hasDb) return unavailable();
-  const rows = await sql`SELECT story_id FROM saved_stories WHERE user_id = ${uid}`;
+  const rows = (await sql`SELECT story_id FROM saved_stories WHERE user_id = ${uid}`) as { story_id: string }[];
   return NextResponse.json({ ids: rows.map((r) => r.story_id) });
 }
 

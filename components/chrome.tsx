@@ -39,15 +39,18 @@ export function Chrome() {
   })();
 
   useEffect(() => {
-    setDate(
-      new Date().toLocaleDateString("en-US", {
-        weekday: "long",
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-      })
+    const raf = requestAnimationFrame(() =>
+      setDate(
+        new Date().toLocaleDateString("en-US", {
+          weekday: "long",
+          month: "long",
+          day: "numeric",
+          year: "numeric",
+        })
+      )
     );
     authClient.getSession().then(({ data }) => setSession(data));
+    return () => cancelAnimationFrame(raf);
   }, [pathname]);
 
   useEffect(() => {

@@ -15,7 +15,7 @@ async function Account() {
 
   let saved = 0;
   try {
-    const rows = await sql`SELECT count(*)::int AS n FROM saved_stories WHERE user_id = ${u.id}`;
+    const rows = (await sql`SELECT count(*)::int AS n FROM saved_stories WHERE user_id = ${u.id}`) as { n: number }[];
     saved = rows[0]?.n ?? 0;
   } catch {
     /* table may not exist yet */

@@ -25,6 +25,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
       return;
     }
     // Full reload so the session cookie and server components are fresh.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.href = "/account";
   };
 

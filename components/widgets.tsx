@@ -4,36 +4,22 @@ import { useEffect, useState } from "react";
 import { Icon, ICONS } from "./icons";
 import { toast } from "./chrome";
 import { authClient } from "@/lib/auth-client";
-
-const KEY = "pano-saved";
-
-export function getSaved(): string[] {
-  try {
-    return JSON.parse(localStorage.getItem(KEY) || "[]");
-  } catch {
-    return [];
-  }
-}
+import { useSavedIds, setSavedIds } from "@/lib/saved";
 
 export function SaveButton({ id, block = false }: { id: string; block?: boolean }) {
-  const [on, setOn] = useState(false);
+  const saved = useSavedIds();
+  const on = saved.includes(id);
   const [uid, setUid] = useState<string | null>(null);
   useEffect(() => {
-    setOn(getSaved().includes(id));
     authClient.getSession().then(({ data }) => setUid(data?.user?.id ?? null));
-  }, [id]);
+  }, []);
   return (
     <button
       className={block ? "btn solid" : "btn"}
       onClick={() => {
-        const l = getSaved();
-        const next = !l.includes(id);
-        try {
-          localStorage.setItem(KEY, JSON.stringify(next ? [...l, id] : l.filter((i) => i !== id)));
-        } catch {
-          /* ignore */
-        }
-        setOn(next);
+        const next = !on;
+        const l = saved;
+        setSavedIds(next ? [...l, id] : l.filter((i) => i !== id));
         toast(next ? "Added to saved stories" : "Removed from saved stories");
         if (uid) {
           fetch("/api/saved", {
